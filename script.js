@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", function () {
 
     /* =====================================
@@ -15,249 +14,208 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     /* =====================================
-       2. GALLERIA ARCHÉ: ELEMENTI HTML
+       2. GALLERIA COVERFLOW 3D
     ===================================== */
 
     const carousel = document.querySelector(".gallery-carousel");
+    if (!carousel) return;
 
-    if (!carousel) {
-        console.warn("ARCHÉ: galleria non trovata.");
-        return;
-    }
-
-    const viewport = carousel.querySelector("#gallery-viewport");
-    const track = carousel.querySelector("#gallery-track");
+    const viewport   = carousel.querySelector("#gallery-viewport");
+    const track      = carousel.querySelector("#gallery-track");
     const prevButton = carousel.querySelector("#gallery-prev");
     const nextButton = carousel.querySelector("#gallery-next");
-    const progress = document.querySelector("#gallery-progress-bar");
+    const progress   = document.querySelector("#gallery-progress-bar");
 
     if (!viewport || !track || !prevButton || !nextButton) {
-        console.error(
-            "ARCHÉ: controlla gli ID della galleria nell'HTML."
-        );
+        console.error("ARCHÉ: controlla gli ID della galleria nell'HTML.");
         return;
     }
 
-    const slides = Array.from(
-        track.querySelectorAll(".gallery-slide")
-    );
+    const slides = Array.from(track.querySelectorAll(".gallery-slide"));
+    const total  = slides.length;
+    if (total === 0) return;
 
-    if (slides.length === 0) {
-        console.error("ARCHÉ: nessuna immagine trovata.");
-        return;
-    }
+    /* --- parametri dell'effetto (modificabili) --- */
+    const SPACING   = 0.80;  // distanza della prima slide laterale (in larghezze di slide)
+    const SPACING_2 = 0.30;  // distanza extra per ogni slide successiva
+    const ANGLE     = 48;    // inclinazione laterale in gradi
+    const DEPTH     = 160;   // quanto arretra la prima slide laterale (px)
+    const DEPTH_2   = 90;    // arretramento extra per ogni slide successiva (px)
 
-    console.log("ARCHÉ: trovate", slides.length, "immagini.");
-
-
-    /* =====================================
-       3. STATO DELLA GALLERIA
-    ===================================== */
-
-    let currentIndex = 0;
-
-    let startX = 0;
-    let startY = 0;
-    let deltaX = 0;
+    let current = 0;     // slide attiva (intero)
+    let pos = 0;         // posizione corrente (decimale, usata durante il drag)
+    let slideW = 0;
 
     let dragging = false;
-    let horizontalGesture = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let startPos = 0;
+    let horizontal = false;
 
+    const clamp = function (v, min, max) {
+        return Math.max(min, Math.min(max, v));
+    };
 
-    /* =====================================
-       4. AGGIORNAMENTO IMMAGINE E DESCRIZIONE
-    ===================================== */
+    /* Dimensioni: l'altezza del palco = slide più alta */
+    function measure() {
+        slideW = slides[0].offsetWidth;
 
-    function updateGallery() {
-
-        // Sposta immagini e descrizioni insieme.
-        track.style.transform =
-            "translateX(-" + (currentIndex * 100) + "%)";
-
-        // Indica quale progetto è attualmente visibile.
-        slides.forEach(function (slide, index) {
-            const isCurrent = index === currentIndex;
-
-            slide.setAttribute(
-                "aria-hidden",
-                isCurrent ? "false" : "true"
-            );
+        let maxH = 0;
+        slides.forEach(function (s) {
+            maxH = Math.max(maxH, s.offsetHeight);
         });
 
-        // Aggiorna lo stato delle frecce.
-        prevButton.disabled = currentIndex === 0;
-        nextButton.disabled = currentIndex === slides.length - 1;
+        track.style.height = (maxH + 70) + "px";
+        render();
+    }
 
-        prevButton.style.opacity =
-            currentIndex === 0 ? "0.4" : "1";
+    /* Disposizione 3D di ogni slide in base alla distanza dal centro */
+    function render() {
+        slides.forEach(function (slide, i) {
 
-        nextButton.style.opacity =
-            currentIndex === slides.length - 1 ? "0.4" : "1";
+            const o = i - pos;               // distanza dal centro (negativa = sinistra)
+            const a = Math.abs(o);
+            const sign = o < 0 ? -1 : 1;
 
-        // Aggiorna la barra di avanzamento.
+            const x = a <= 1
+                ? o * slideW * SPACING
+                : sign * (slideW * SPACING + (a - 1) * slideW * SPACING_2);
+
+            const rotate = -clamp(o, -1, 1) * ANGLE;
+
+            const z = -(Math.min(a, 1) * DEPTH + Math.max(a - 1, 0) * DEPTH_2);
+
+            const opacity = clamp(3.2 - a, 0, 1);
+            const focus = clamp(1 - a * 1.6, 0, 1);   // 1 = centrale, 0 = laterale
+
+            slide.style.transform =
+                "translateX(-50%) translate3d(" + x.toFixed(1) + "px,0," +
+                z.toFixed(1) + "px) rotateY(" + rotate.toFixed(2) + "deg)";
+
+            slide.style.opacity = opacity;
+            slide.style.zIndex = Math.round(100 - a * 10);
+            slide.style.pointerEvents = a > 2.6 ? "none" : "auto";
+            slide.style.visibility = a > 3.4 ? "hidden" : "visible";
+            slide.style.setProperty("--b", (1 - Math.min(a, 1) * 0.28).toFixed(2));
+
+            /* Il testo segue la slide: titolo sempre leggibile, descrizione solo al centro */
+            const label = slide.querySelector(".gallery-caption > span");
+            const text  = slide.querySelector(".gallery-caption p");
+            if (label) label.style.opacity = (0.35 + focus * 0.65).toFixed(2);
+            if (text)  text.style.opacity = focus.toFixed(2);
+
+            slide.setAttribute("aria-hidden", a < 0.5 ? "false" : "true");
+        });
+
+        prevButton.disabled = current === 0;
+        nextButton.disabled = current === total - 1;
+
         if (progress) {
-            progress.style.width =
-                ((currentIndex + 1) / slides.length * 100) + "%";
-        }
-
-        // Aggiorna il contatore, se presente nell'HTML.
-        const counter =
-            document.querySelector("#gallery-counter") ||
-            document.querySelector("#my-counter");
-
-        if (counter) {
-            counter.textContent =
-                (currentIndex + 1) + " / " + slides.length;
+            progress.style.width = ((current + 1) / total * 100) + "%";
         }
     }
 
-
-    /* =====================================
-       5. CAMBIO PROGETTO
-    ===================================== */
-
-    function goTo(newIndex) {
-
-        // Impedisce di superare la prima e l'ultima immagine.
-        currentIndex = Math.max(
-            0,
-            Math.min(newIndex, slides.length - 1)
-        );
-
-        updateGallery();
+    function goTo(index) {
+        current = clamp(index, 0, total - 1);
+        pos = current;
+        render();
     }
 
+    /* --- frecce --- */
+    prevButton.addEventListener("click", function () { goTo(current - 1); });
+    nextButton.addEventListener("click", function () { goTo(current + 1); });
 
-    /* =====================================
-       6. FRECCIA SINISTRA E DESTRA
-    ===================================== */
-
-    prevButton.addEventListener("click", function () {
-        goTo(currentIndex - 1);
+    /* --- clic su una slide laterale: la porta al centro --- */
+    slides.forEach(function (slide, i) {
+        slide.addEventListener("click", function () {
+            if (moved) return;
+            if (i !== current) goTo(i);
+        });
     });
 
-    nextButton.addEventListener("click", function () {
-        goTo(currentIndex + 1);
-    });
+    /* --- trascinamento (mouse e touch): la scena segue il dito --- */
+    viewport.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
 
-
-    /* =====================================
-       7. INIZIO DEL TRASCINAMENTO
-    ===================================== */
-
-    viewport.addEventListener("pointerdown", function (event) {
-
-        // Ignora i pulsanti secondari del mouse.
-        if (event.pointerType === "mouse" && event.button !== 0) {
-            return;
-        }
-
-        startX = event.clientX;
-        startY = event.clientY;
-
-        deltaX = 0;
         dragging = true;
-        horizontalGesture = false;
+        moved = false;
+        horizontal = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        startPos = pos;
     });
 
+    viewport.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
 
-    /* =====================================
-       8. MOVIMENTO DEL MOUSE O DEL DITO
-    ===================================== */
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
 
-    viewport.addEventListener("pointermove", function (event) {
-
-        if (!dragging) {
-            return;
+        if (!horizontal && Math.max(Math.abs(dx), Math.abs(dy)) > 8) {
+            horizontal = Math.abs(dx) > Math.abs(dy);
+            if (!horizontal) { dragging = false; return; }
         }
 
-        const dx = event.clientX - startX;
-        const dy = event.clientY - startY;
-
-        // Distingue uno scorrimento orizzontale da uno verticale.
-        if (
-            !horizontalGesture &&
-            Math.max(Math.abs(dx), Math.abs(dy)) > 8
-        ) {
-            horizontalGesture = Math.abs(dx) > Math.abs(dy);
-        }
-
-        if (horizontalGesture) {
-            deltaX = dx;
+        if (horizontal) {
+            moved = true;
+            viewport.classList.add("dragging");
+            pos = clamp(startPos - dx / (slideW * SPACING), 0, total - 1);
+            render();
         }
     });
 
-
-    /* =====================================
-       9. FINE DEL TRASCINAMENTO
-    ===================================== */
-
-    function endDrag() {
-
-        if (!dragging) {
-            return;
-        }
-
+    function endDrag(e) {
+        if (!dragging) return;
         dragging = false;
+        viewport.classList.remove("dragging");
 
-        // Cambia progetto solo se il movimento è sufficiente.
-        if (horizontalGesture && Math.abs(deltaX) > 45) {
+        if (horizontal) {
+            const dx = e.clientX - startX;
+            let target = Math.round(pos);
 
-            if (deltaX < 0) {
-                goTo(currentIndex + 1);
-            } else {
-                goTo(currentIndex - 1);
+            // Anche un trascinamento breve cambia slide
+            if (target === current && Math.abs(dx) > 40) {
+                target = current + (dx < 0 ? 1 : -1);
             }
+            goTo(target);
         }
 
-        deltaX = 0;
-        horizontalGesture = false;
+        // evita che il rilascio del mouse conti come clic
+        setTimeout(function () { moved = false; }, 0);
     }
 
     viewport.addEventListener("pointerup", endDrag);
     viewport.addEventListener("pointercancel", endDrag);
-
-    viewport.addEventListener("pointerleave", function (event) {
-        if (event.pointerType === "mouse") {
-            endDrag();
-        }
+    viewport.addEventListener("pointerleave", function (e) {
+        if (e.pointerType === "mouse") endDrag(e);
     });
 
-
-    /* =====================================
-       10. FRECCE DELLA TASTIERA
-    ===================================== */
-
+    /* --- tastiera --- */
     viewport.setAttribute("tabindex", "0");
-
-    viewport.addEventListener("keydown", function (event) {
-
-        if (event.key === "ArrowRight") {
-            event.preventDefault();
-            goTo(currentIndex + 1);
-        }
-
-        if (event.key === "ArrowLeft") {
-            event.preventDefault();
-            goTo(currentIndex - 1);
-        }
+    viewport.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight") { e.preventDefault(); goTo(current + 1); }
+        if (e.key === "ArrowLeft")  { e.preventDefault(); goTo(current - 1); }
     });
 
+    /* --- ricalcolo su resize e al caricamento delle immagini --- */
+    if ("ResizeObserver" in window) {
+        new ResizeObserver(measure).observe(viewport);
+    } else {
+        window.addEventListener("resize", measure);
+    }
 
-    /* =====================================
-       11. AVVIO DELLA GALLERIA
-    ===================================== */
+    slides.forEach(function (slide) {
+        const img = slide.querySelector("img");
+        if (img && !img.complete) img.addEventListener("load", measure);
+    });
 
-    updateGallery();
-
-    console.log("ARCHÉ: galleria inizializzata correttamente.");
-
+    measure();
 });
 
 
 /* =====================================
    LINK DEL MENU: SCORRIMENTO + BAGLIORE
-   (ora è fuori dalla galleria e funziona)
 ===================================== */
 document.addEventListener("DOMContentLoaded", function () {
 
