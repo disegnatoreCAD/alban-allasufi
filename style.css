@@ -2281,3 +2281,184 @@ body.lb-aperto {
   .lb-prev { left: 16px; }
   .lb-next { right: 16px; }
 }
+
+
+/* =========================================================
+   ARCHÉ — GALLERIA "DETTAGLI DEI PROGETTI": COVERFLOW 3D
+   Da caricare DOPO style.css:
+   <link rel="stylesheet" href="gallery-coverflow.css">
+   (l'HTML della galleria resta identico)
+========================================================= */
+
+.gallery-section .gallery-carousel {
+    position: relative;
+    display: block;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+/* Palcoscenico 3D: la prospettiva fa "inclinare" le immagini laterali */
+.gallery-section .gallery-viewport {
+    position: relative;
+    overflow: visible;
+    perspective: 1400px;
+    perspective-origin: 50% 40%;
+    border-radius: 0;
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.gallery-section .gallery-viewport:active {
+    cursor: grabbing;
+}
+
+/* L'altezza viene calcolata dal JavaScript (slide più alta) */
+.gallery-section .gallery-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 560px;
+    transform: none;
+    transition: none;
+    will-change: auto;
+    transform-style: preserve-3d;
+}
+
+/* Ogni slide = immagine + testo, si muovono insieme */
+.gallery-section .gallery-slide {
+    position: absolute;
+    top: 24px;
+    left: 50%;
+    flex: none;
+    width: min(56%, 640px);
+    margin: 0;
+    transform-style: preserve-3d;
+    transition:
+        transform 0.9s cubic-bezier(0.22, 0.9, 0.28, 1),
+        opacity 0.6s ease;
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+}
+
+.gallery-section .gallery-slide img {
+    display: block;
+    width: 100%;
+    height: clamp(210px, 30vw, 400px);
+    object-fit: contain;
+    background: #f1f0ec;
+    border-radius: 6px;
+    box-shadow: 0 18px 40px rgba(32, 56, 75, 0.18);
+    filter: brightness(var(--b, 1));
+    transform: translateZ(0) scale(1);
+    transition:
+        transform 0.55s cubic-bezier(0.22, 0.9, 0.28, 1),
+        box-shadow 0.55s ease,
+        filter 0.55s ease;
+    pointer-events: auto;
+    cursor: pointer;
+}
+
+/* HOVER: l'immagine si ingrandisce e avanza in profondità */
+.gallery-section .gallery-slide:hover {
+    z-index: 150 !important;
+}
+
+.gallery-section .gallery-slide:hover img {
+    transform: translateZ(70px) scale(1.07);
+    box-shadow: 0 30px 60px rgba(32, 56, 75, 0.3);
+    filter: brightness(1);
+}
+
+/* Testo: parte della slide, quindi ruota e si sposta con lei */
+.gallery-section .gallery-caption {
+    min-height: 0;
+    margin-top: 22px;
+    padding: 0 6px;
+    text-align: center;
+    transition: opacity 0.6s ease;
+}
+
+.gallery-section .gallery-caption span {
+    margin-bottom: 8px;
+    transition: opacity 0.6s ease;
+}
+
+.gallery-section .gallery-caption p {
+    max-width: 620px;
+    margin: 0 auto;
+    font-size: 14px;
+    line-height: 1.75;
+    transition: opacity 0.6s ease;
+}
+
+/* Frecce: sopra alle immagini, ai lati della scena */
+.gallery-section .gallery-arrow {
+    position: absolute;
+    top: clamp(105px, 15vw, 200px);
+    z-index: 300;
+    background: rgba(248, 247, 244, 0.9);
+    backdrop-filter: blur(6px);
+}
+
+.gallery-section #gallery-prev { left: 0; }
+.gallery-section #gallery-next { right: 0; }
+
+/* Durante il trascinamento le immagini seguono il dito senza ritardo */
+.gallery-section .gallery-viewport.dragging .gallery-slide {
+    transition: none;
+}
+
+.gallery-section .gallery-viewport.dragging .gallery-slide img {
+    transition: filter 0.3s ease;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    .gallery-section .gallery-slide {
+        width: min(66%, 560px);
+    }
+}
+
+/* Telefono: immagine centrale larga, ai lati solo un accenno */
+@media (max-width: 600px) {
+    .gallery-section .gallery-slide {
+        width: 74%;
+        top: 16px;
+    }
+
+    .gallery-section .gallery-slide img {
+        height: clamp(190px, 52vw, 300px);
+    }
+
+    .gallery-section .gallery-slide:hover img {
+        transform: translateZ(40px) scale(1.04);
+    }
+
+    .gallery-section .gallery-caption p {
+        font-size: 12.5px;
+        line-height: 1.65;
+    }
+
+    .gallery-section .gallery-arrow {
+        width: 32px;
+        height: 32px;
+        font-size: 17px;
+        top: clamp(90px, 28vw, 150px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gallery-section .gallery-slide,
+    .gallery-section .gallery-slide img,
+    .gallery-section .gallery-caption,
+    .gallery-section .gallery-caption span,
+    .gallery-section .gallery-caption p {
+        transition-duration: 0.01ms !important;
+    }
+}
+
+  .lb-prev { left: 16px; }
+  .lb-next { right: 16px; }
+}
