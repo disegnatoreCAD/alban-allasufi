@@ -2462,3 +2462,11 @@ body.lb-aperto {
   .lb-prev { left: 16px; }
   .lb-next { right: 16px; }
 }
+
+/* Telefono scritta ARCHÉ a sinistra */
+@media (max-width: 600px) {
+    header .logo {
+        align-self: flex-start;
+        margin: 0;
+    }
+}
