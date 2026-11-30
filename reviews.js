@@ -180,4 +180,27 @@ form.addEventListener("submit", async (event) => {
     submitButton.textContent = "PUBBLICA RECENSIONE";
 });
 
+// Carica le recensioni tempo reale
+
+const reviewsChannel = supabase
+    .channel("recensioni-in-tempo-reale")
+    .on(
+        "postgres_changes",
+        {
+            event: "INSERT",
+            schema: "public",
+            table: "reviews"
+        },
+        (payload) => {
+            console.log("Nuova recensione ricevuta:", payload.new);
+            loadReviews();
+        }
+    )
+    .subscribe((status) => {
+        console.log("Stato Realtime:", status);
+    });
+
+// Carica le recensioni iniziali
 loadReviews();
+
+
