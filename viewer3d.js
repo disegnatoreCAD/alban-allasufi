@@ -32,8 +32,6 @@ const floors = [
     ['Magazzino',       445, 605, 594, 733]],
   doors: [
     [300, 205, 290, 'o'],            // cucina aperta sulla sala da pranzo
-    [280, 335, 170, 'o'],            // sala da pranzo aperta sul salotto
-    [415, 335, 60, 'o'],             // sala da pranzo aperta sull'ingresso (niente muro in mezzo)
     [445, 172, 45],                  // porta sala colloqui
     [470, 335, 40],                  // porta sala colloqui verso vano scale
     [385, 427, 140, 'g'],            // grande vetrata del salotto (300/250)
