@@ -414,6 +414,73 @@ Il tuo browser non supporta il video.
 
 </section>
 
+<!-- SEZIONE RECENSIONI ARCHÉ -->
+<section class="reviews-section" id="recensioni">
+  <div class="reviews-inner">
+
+    <div class="reviews-heading">
+      <span class="reviews-eyebrow">LE OPINIONI DI CHI CI HA SCELTO</span>
+      <h2>Le vostre recensioni.</h2>
+      <p>La tua esperienza può aiutare altre persone a conoscere ARCHÉ.</p>
+    </div>
+
+    <div class="reviews-layout">
+
+      <form class="review-form" id="review-form">
+        <h3>Lascia una recensione</h3>
+
+        <label class="review-label" for="review-author">Nome</label>
+        <input id="review-author" name="author" type="text"
+          minlength="2" maxlength="50" placeholder="Il tuo nome" required>
+
+        <fieldset class="review-rating">
+          <legend class="review-label">Valutazione</legend>
+          <div class="review-stars-input">
+            <input id="rating-5" name="rating" type="radio" value="5" required>
+            <label for="rating-5">★</label>
+            <input id="rating-4" name="rating" type="radio" value="4">
+            <label for="rating-4">★</label>
+            <input id="rating-3" name="rating" type="radio" value="3">
+            <label for="rating-3">★</label>
+            <input id="rating-2" name="rating" type="radio" value="2">
+            <label for="rating-2">★</label>
+            <input id="rating-1" name="rating" type="radio" value="1">
+            <label for="rating-1">★</label>
+          </div>
+        </fieldset>
+
+        <label class="review-label" for="review-comment">La tua recensione</label>
+        <textarea id="review-comment" name="comment"
+          minlength="10" maxlength="1000" rows="5"
+          placeholder="Racconta la tua esperienza..." required></textarea>
+
+        <label class="review-consent">
+          <input id="review-consent" type="checkbox" required>
+          <span>Acconsento alla pubblicazione del mio nome e della mia recensione sul sito ARCHÉ.</span>
+        </label>
+
+        <button class="review-submit" id="review-submit" type="submit">
+          PUBBLICA RECENSIONE
+        </button>
+
+        <p class="review-feedback" id="review-feedback" role="status"></p>
+      </form>
+
+      <div class="reviews-list-wrap">
+        <div class="reviews-list-heading">
+          <h3>Recensioni pubblicate</h3>
+          <span id="reviews-count">—</span>
+        </div>
+
+        <div class="reviews-list" id="reviews-list">
+          <p class="reviews-loading">Caricamento delle recensioni...</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
 </main>
 <!-- JAVASCRIPT -->
 <script src="script.js"></script>
