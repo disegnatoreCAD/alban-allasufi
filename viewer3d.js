@@ -24,7 +24,7 @@ const floors = [
     ['Cucina',          155, 112, 445, 205],
     ['Sala da pranzo',  155, 205, 445, 335],
     ['Sala colloqui',   445, 112, 594, 335],
-    ['',                155, 335, 385, 503, 'l'],
+    ['',                155, 335, 385, 503, 't'],   // rientranza a C: spazio aperto, senza muri né tetto
     ['',                385, 335, 445, 503, 'l'],
     ['Soggiorno',       155, 503, 445, 733],
     ['',                445, 335, 594, 510, 's'],
@@ -33,6 +33,7 @@ const floors = [
   doors: [
     [300, 205, 290, 'o'],            // cucina aperta sulla sala da pranzo
     [280, 335, 170, 'o'],            // sala da pranzo aperta sul salotto
+    [415, 335, 60, 'o'],             // sala da pranzo aperta sull'ingresso (niente muro in mezzo)
     [445, 172, 45],                  // porta sala colloqui
     [470, 335, 40],                  // porta sala colloqui verso vano scale
     [385, 427, 140, 'g'],            // grande vetrata del salotto (300/250)
@@ -173,10 +174,10 @@ function label(text) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
   sp.scale.set(3.2, .8, 1); sp.renderOrder = 10; return sp;
 }
-const flatCol = (n, k) => k === 's' ? 0xc9c9c9 : k === 'h' ? 0xeeeeee : k === 'l' ? 0xf3e6c8
+const flatCol = (n, k) => k === 't' ? 0xe3dfd3 : k === 's' ? 0xc9c9c9 : k === 'h' ? 0xeeeeee : k === 'l' ? 0xf3e6c8
   : /Bagno/.test(n) ? 0xcfe9ee : /singola/.test(n) ? 0xe3f0dc : /Camera/.test(n) ? 0xf6e0e0
   : /Cucina|Sala|Soggiorno/.test(n) ? 0xf3e6c8 : 0xdddddd;
-const realCol = (n, k) => k === 's' ? 0xcfcfcf : (k === 'h' || k === 'l') ? 0xb98d5f
+const realCol = (n, k) => k === 't' ? 0xb9b3a8 : k === 's' ? 0xcfcfcf : (k === 'h' || k === 'l') ? 0xb98d5f
   : /Bagno/.test(n) ? 0xdfe7ea : /Cucina/.test(n) ? 0xe6dccb
   : /Camera|Sala|Soggiorno/.test(n) ? 0xb98d5f : 0xd6cfc2;
 
@@ -214,13 +215,13 @@ const groups = floors.map(F => {
   };
 
   F.rooms.forEach(([name, x1, y1, x2, y2, kind]) => {
-    seg(x1, y1, x2, y1); seg(x1, y2, x2, y2); seg(x1, y1, x1, y2); seg(x2, y1, x2, y2);
+    if (kind !== 't') { seg(x1, y1, x2, y1); seg(x1, y2, x2, y2); seg(x1, y1, x1, y2); seg(x2, y1, x2, y2); }
     const w = (x2 - x1) * S, d = (y2 - y1) * S, cx = PX((x1 + x2) / 2), cz = PZ((y1 + y2) / 2);
     if (!(kind === 's' && F.hole === 'slab')) {
       const slab = mesh(g, cx, -.1, cz, w, .1, d, new THREE.MeshStandardMaterial({ roughness: .9 }), false);
       slab.userData = { f: flatCol(name, kind), r: realCol(name, kind) }; g.slabs.push(slab);
     }
-    if (!(kind === 's' && F.hole === 'ceil')) mesh(g.ceil, cx, H, cz, w, .1, d, mm(0xe4e0d8));
+    if (kind !== 't' && !(kind === 's' && F.hole === 'ceil')) mesh(g.ceil, cx, H, cz, w, .1, d, mm(0xe4e0d8));
     if (name) { const l = label(name); l.position.set(cx, 1.6, cz); g.labels.add(l); }
   });
 
