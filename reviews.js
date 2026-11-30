@@ -1,6 +1,10 @@
 
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
+// ======================================
+// COLLEGAMENTO SUPABASE
+// ======================================
+
 const SUPABASE_URL = "https://xwpcxfxamklxdszwopaz.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_9llUIeBbDWjCyfk2Q6sLfg_R7PupPVg";
@@ -9,6 +13,10 @@ const supabase = createClient(
     SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY
 );
+
+// ======================================
+// ELEMENTI HTML
+// ======================================
 
 const form = document.getElementById("review-form");
 const authorInput = document.getElementById("review-author");
@@ -19,10 +27,32 @@ const feedback = document.getElementById("review-feedback");
 const reviewsList = document.getElementById("reviews-list");
 const reviewsCount = document.getElementById("reviews-count");
 
+// Controllo degli elementi
+if (
+    !form ||
+    !authorInput ||
+    !commentInput ||
+    !consentInput ||
+    !submitButton ||
+    !feedback ||
+    !reviewsList ||
+    !reviewsCount
+) {
+    console.error("Errore: non trovo tutti gli elementi HTML delle recensioni.");
+} else {
+
+// ======================================
+// MESSAGGI
+// ======================================
+
 function setFeedback(message, isError = false) {
     feedback.textContent = message;
     feedback.classList.toggle("is-error", isError);
 }
+
+// ======================================
+// FORMATTAZIONE DATA
+// ======================================
 
 function formatDate(value) {
     const date = new Date(value);
@@ -35,6 +65,10 @@ function formatDate(value) {
         year: "numeric"
     }).format(date);
 }
+
+// ======================================
+// CREAZIONE SINGOLA RECENSIONE
+// ======================================
 
 function createReviewCard(review) {
     const article = document.createElement("article");
@@ -56,6 +90,7 @@ function createReviewCard(review) {
 
     const stars = document.createElement("div");
     stars.className = "review-card-stars";
+
     stars.textContent =
         "★".repeat(review.rating) +
         "☆".repeat(5 - review.rating);
@@ -69,53 +104,69 @@ function createReviewCard(review) {
     return article;
 }
 
+// ======================================
+// CARICAMENTO RECENSIONI
+// ======================================
+
+let loadingReviews = false;
+
 async function loadReviews() {
-    reviewsList.replaceChildren();
 
-    const loading = document.createElement("p");
-    loading.className = "reviews-loading";
-    loading.textContent = "Caricamento delle recensioni...";
-    reviewsList.append(loading);
+    if (loadingReviews) return;
 
-    const { data, error } = await supabase
-        .from("reviews")
-        .select("id, author, rating, comment, created_at")
-        .order("created_at", { ascending: false });
+    loadingReviews = true;
 
-    if (error) {
+    try {
+
+        const { data, error } = await supabase
+            .from("reviews")
+            .select("id, author, rating, comment, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            throw error;
+        }
+
+        reviewsCount.textContent =
+            `${data.length} ${
+                data.length === 1 ? "recensione" : "recensioni"
+            }`;
+
         reviewsList.replaceChildren();
 
-        const message = document.createElement("p");
-        message.className = "reviews-error";
-        message.textContent =
+        if (data.length === 0) {
+
+            const empty = document.createElement("p");
+            empty.className = "reviews-empty";
+            empty.textContent =
+                "Non ci sono ancora recensioni. Lascia la prima!";
+
+            reviewsList.append(empty);
+            return;
+        }
+
+        data.forEach(review => {
+            reviewsList.append(createReviewCard(review));
+        });
+
+    } catch (error) {
+
+        console.error("Errore caricamento recensioni:", error);
+
+        reviewsList.textContent =
             "Non è stato possibile caricare le recensioni.";
 
-        reviewsList.append(message);
-        console.error(error);
-        return;
+    } finally {
+        loadingReviews = false;
     }
-
-    reviewsCount.textContent =
-        `${data.length} ${data.length === 1 ? "recensione" : "recensioni"}`;
-
-    reviewsList.replaceChildren();
-
-    if (data.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "reviews-empty";
-        empty.textContent =
-            "Non ci sono ancora recensioni. Lascia la prima!";
-
-        reviewsList.append(empty);
-        return;
-    }
-
-    data.forEach(review => {
-        reviewsList.append(createReviewCard(review));
-    });
 }
 
+// ======================================
+// PUBBLICAZIONE RECENSIONE
+// ======================================
+
 form.addEventListener("submit", async (event) => {
+
     event.preventDefault();
 
     setFeedback("");
@@ -153,34 +204,48 @@ form.addEventListener("submit", async (event) => {
     submitButton.disabled = true;
     submitButton.textContent = "PUBBLICAZIONE IN CORSO...";
 
-    const { error } = await supabase
-        .from("reviews")
-        .insert([{
-            author: author,
-            rating: rating,
-            comment: comment,
-            consent: true
-        }]);
+    try {
 
-    if (error) {
-        console.error("Errore Supabase:", error);
-        setFeedback(
-            "Errore durante la pubblicazione. Riprova tra poco.",
-            true
-        );
-    } else {
+        const { error } = await supabase
+            .from("reviews")
+            .insert([{
+                author,
+                rating,
+                comment,
+                consent: true
+            }]);
+
+        if (error) {
+            throw error;
+        }
+
         form.reset();
 
         setFeedback("Grazie! La tua recensione è stata pubblicata.");
 
         await loadReviews();
+
+    } catch (error) {
+
+        console.error("Errore Supabase:", error);
+
+        setFeedback(
+            "Errore durante la pubblicazione. Riprova tra poco.",
+            true
+        );
+
+    } finally {
+
+        submitButton.disabled = false;
+        submitButton.textContent = "PUBBLICA RECENSIONE";
+
     }
 
-    submitButton.disabled = false;
-    submitButton.textContent = "PUBBLICA RECENSIONE";
 });
 
-// Carica le recensioni tempo reale
+// ======================================
+// AGGIORNAMENTO IN TEMPO REALE
+// ======================================
 
 const reviewsChannel = supabase
     .channel("recensioni-in-tempo-reale")
@@ -192,15 +257,27 @@ const reviewsChannel = supabase
             table: "reviews"
         },
         (payload) => {
+
             console.log("Nuova recensione ricevuta:", payload.new);
+
             loadReviews();
+
         }
     )
     .subscribe((status) => {
+
         console.log("Stato Realtime:", status);
+
+        if (status === "CHANNEL_ERROR") {
+            console.error("Errore nel collegamento Realtime.");
+        }
+
     });
 
-// Carica le recensioni iniziali
+// ======================================
+// CARICAMENTO INIZIALE
+// ======================================
+
 loadReviews();
 
-
+}
